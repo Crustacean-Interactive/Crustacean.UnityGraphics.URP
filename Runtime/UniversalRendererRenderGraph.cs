@@ -9,8 +9,8 @@ namespace UnityEngine.Rendering.Universal
         private static RTHandle m_RenderGraphCameraColorHandle;
         private static RTHandle m_RenderGraphCameraDepthHandle;
 
-        static internal TextureHandle m_ActiveRenderGraphColor;
-        static internal TextureHandle m_ActiveRenderGraphDepth;
+        public static TextureHandle m_ActiveRenderGraphColor;
+        public static TextureHandle m_ActiveRenderGraphDepth;
         internal bool m_TargetIsBackbuffer;
 
         internal class RenderGraphFrameResources
@@ -378,6 +378,8 @@ namespace UnityEngine.Rendering.Universal
 
         private void OnAfterRendering(RenderGraph renderGraph, ScriptableRenderContext context, ref RenderingData renderingData)
         {
+            RecordCustomRenderGraphPasses(renderGraph, context, ref renderingData, RenderPassEvent.AfterRenderingPostProcessing);
+
             // Disable Gizmos when using scene overrides. Gizmos break some effects like Overdraw debug.
             bool drawGizmos = UniversalRenderPipelineDebugDisplaySettings.Instance.renderingSettings.sceneOverrideMode == DebugSceneOverrideMode.None;
 

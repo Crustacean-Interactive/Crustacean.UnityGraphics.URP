@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using UnityEngine.Experimental.Rendering;
+using UnityEngine.Experimental.Rendering.Universal;
 
 namespace UnityEngine.Rendering.Universal
 {
@@ -64,6 +66,7 @@ namespace UnityEngine.Rendering.Universal
         LensDistortion m_LensDistortion;
         ChromaticAberration m_ChromaticAberration;
         Vignette m_Vignette;
+        Vignette2 m_Vignette2;
         ColorLookup m_ColorLookup;
         ColorAdjustments m_ColorAdjustments;
         Tonemapping m_Tonemapping;
@@ -311,6 +314,7 @@ namespace UnityEngine.Rendering.Universal
                 var cameraTargetHandle = RTHandles.Alloc(cameraTarget);
 
                 ConfigureTarget(cameraTargetHandle);
+                //ConfigureTarget(renderer.cameraColorTargetHandle);
                 ConfigureColorStoreAction(RenderBufferStoreAction.Store);
 
                 int msaaSamples = colorAttachmentHandle.rt != null ? colorAttachmentHandle.rt.descriptor.msaaSamples : cameraData.cameraTargetDescriptor.msaaSamples;
@@ -344,6 +348,7 @@ namespace UnityEngine.Rendering.Universal
             m_LensDistortion = stack.GetComponent<LensDistortion>();
             m_ChromaticAberration = stack.GetComponent<ChromaticAberration>();
             m_Vignette = stack.GetComponent<Vignette>();
+            m_Vignette2 = stack.GetComponent<Vignette2>();
             m_ColorLookup = stack.GetComponent<ColorLookup>();
             m_ColorAdjustments = stack.GetComponent<ColorAdjustments>();
             m_Tonemapping = stack.GetComponent<Tonemapping>();
@@ -455,6 +460,7 @@ namespace UnityEngine.Rendering.Universal
 
 #endif
                 SetupVignette(m_Materials.uber, cameraData.xr);
+                SetupVignette2(m_Materials.uber, cameraData.xr);
                 SetupColorGrading(cmd, ref renderingData, m_Materials.uber);
 
                 // Only apply dithering & grain if there isn't a final pass.
@@ -673,6 +679,7 @@ namespace UnityEngine.Rendering.Universal
                 SetupLensDistortion(m_Materials.uber, isSceneViewCamera);
                 SetupChromaticAberration(m_Materials.uber);
                 SetupVignette(m_Materials.uber, cameraData.xr);
+                SetupVignette2(m_Materials.uber, cameraData.xr);
                 SetupColorGrading(cmd, ref renderingData, m_Materials.uber);
 
                 // Only apply dithering & grain if there isn't a final pass.
@@ -1376,10 +1383,11 @@ namespace UnityEngine.Rendering.Universal
             }
 #endif
 
-            var v1 = new Vector4(
-                color.r, color.g, color.b,
-                m_Vignette.rounded.value ? aspectRatio : 1f
-            );
+            //var v1 = new Vector4(
+            //    color.r, color.g, color.b,
+            //    m_Vignette.rounded.value ? aspectRatio : 1f
+            //);
+            Vector4 v1 = color;
             var v2 = new Vector4(
                 center.x, center.y,
                 m_Vignette.intensity.value * 3f,
@@ -1388,6 +1396,29 @@ namespace UnityEngine.Rendering.Universal
 
             material.SetVector(ShaderConstants._Vignette_Params1, v1);
             material.SetVector(ShaderConstants._Vignette_Params2, v2);
+        }
+
+        void SetupVignette2(Material material, XRPass xrPass)
+        {
+            if (!m_Vignette2.active)
+            {
+                material.DisableKeyword(ShaderKeywordStrings.Vignette2);
+                return;
+            }
+
+            var color = m_Vignette2.color.value;
+
+            Vector4 v1 = color;
+            var v2 = new Vector4(
+                0.5F, 0.5F,
+                m_Vignette2.intensity.value * 3f,
+                m_Vignette2.smoothness.value * 5f
+            );
+
+            material.SetVector(ShaderConstants._Vignette_Params3, v1);
+            material.SetVector(ShaderConstants._Vignette_Params4, v2);
+
+            material.EnableKeyword(ShaderKeywordStrings.Vignette2);
         }
 
 #endregion
@@ -1413,6 +1444,9 @@ namespace UnityEngine.Rendering.Universal
                     m_ColorLookup.texture.value.height - 1f,
                     m_ColorLookup.contribution.value)
             );
+
+            // CRUSTACEAN ADDITIONS: Used for moving the color to luminance, then shifting luminance to a filter (e.g., nightvision)
+            material.SetVector(ShaderConstants._ColorFilter, m_ColorAdjustments.colorFilter.value.linear);
 
             if (hdr)
             {
@@ -1761,6 +1795,8 @@ namespace UnityEngine.Rendering.Universal
         // Precomputed shader ids to same some CPU cycles (mostly affects mobile)
         static class ShaderConstants
         {
+            public static readonly int _ColorFilter = Shader.PropertyToID("_ColorFilter");
+
             public static readonly int _TempTarget = Shader.PropertyToID("_TempTarget");
             public static readonly int _TempTarget2 = Shader.PropertyToID("_TempTarget2");
 
@@ -1796,6 +1832,8 @@ namespace UnityEngine.Rendering.Universal
             public static readonly int _Chroma_Params = Shader.PropertyToID("_Chroma_Params");
             public static readonly int _Vignette_Params1 = Shader.PropertyToID("_Vignette_Params1");
             public static readonly int _Vignette_Params2 = Shader.PropertyToID("_Vignette_Params2");
+            public static readonly int _Vignette_Params3 = Shader.PropertyToID("_Vignette_Params3");
+            public static readonly int _Vignette_Params4 = Shader.PropertyToID("_Vignette_Params4");
             public static readonly int _Vignette_ParamsXR = Shader.PropertyToID("_Vignette_ParamsXR");
             public static readonly int _Lut_Params = Shader.PropertyToID("_Lut_Params");
             public static readonly int _UserLut_Params = Shader.PropertyToID("_UserLut_Params");

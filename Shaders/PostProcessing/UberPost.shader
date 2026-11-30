@@ -15,6 +15,7 @@ Shader "Hidden/Universal Render Pipeline/UberPost"
         #pragma multi_compile_fragment _ SCREEN_COORD_OVERRIDE
         #pragma multi_compile_local_fragment _ HDR_INPUT HDR_ENCODING
         #pragma multi_compile_local_fragment _ SUBPASS_INPUT_ATTACHMENT
+        #pragma multi_compile_local_fragment _ _VIGNETTE2
         #pragma multi_compile _ _MSAA_2 _MSAA_4 _MSAA_8
 
         #ifdef HDR_ENCODING
@@ -89,6 +90,9 @@ Shader "Hidden/Universal Render Pipeline/UberPost"
         float4 _Bloom_Texture_TexelSize;
         float4 _Dithering_Params;
         float4 _HDROutputLuminanceParams;
+        float4 _ColorFilter;
+        half4 _Vignette_Params3;
+        float4 _Vignette_Params4;
 
         #define DistCenter              _Distortion_Params1.xy
         #define DistAxis                _Distortion_Params1.zw
@@ -106,7 +110,7 @@ Shader "Hidden/Universal Render Pipeline/UberPost"
         #define LensDirtOffset          _LensDirt_Params.zw
         #define LensDirtIntensity       _LensDirt_Intensity.x
 
-        #define VignetteColor           _Vignette_Params1.xyz
+        #define VignetteColor           _Vignette_Params1.xyzw
     #ifdef USING_STEREO_MATRICES
         #define VignetteCenterEye0      _Vignette_ParamsXR.xy
         #define VignetteCenterEye1      _Vignette_ParamsXR.zw
@@ -115,7 +119,14 @@ Shader "Hidden/Universal Render Pipeline/UberPost"
     #endif
         #define VignetteIntensity       _Vignette_Params2.z
         #define VignetteSmoothness      _Vignette_Params2.w
-        #define VignetteRoundness       _Vignette_Params1.w
+        //#define VignetteRoundness       _Vignette_Params1.w
+        #define VignetteRoundness       1
+
+        #define Vignette2Color          _Vignette_Params3.xyzw
+        #define Vignette2Roundness      VignetteRoundness
+        #define Vignette2Intensity       _Vignette_Params4.z
+        #define Vignette2Smoothness      _Vignette_Params4.w
+
 
         #define LutParams               _Lut_Params.xyz
         #define PostExposure            _Lut_Params.w
@@ -258,12 +269,19 @@ Shader "Hidden/Universal Render Pipeline/UberPost"
             }
             #endif
 
+            // Color grading is always enabled when post-processing/uber is active
+            {
+                color = ApplyColorGrading(color, PostExposure, TEXTURE2D_ARGS(_InternalLut, sampler_LinearClamp), LutParams, TEXTURE2D_ARGS(_UserLut, sampler_LinearClamp), UserLutParams, UserLutContribution);
+            }
+
+            color *= _ColorFilter.rgb;
+
             // To save on variants we'll use an uniform branch for vignette. Lower end platforms
             // don't like these but if we're running Uber it means we're running more expensive
             // effects anyway. Lower-end devices would limit themselves to on-tile compatible effect
             // and thus this shouldn't too much of a problem (famous last words).
-            UNITY_BRANCH
-            if (VignetteIntensity > 0)
+            //UNITY_BRANCH
+            //if (VignetteIntensity > 0)
             {
             #ifdef USING_STEREO_MATRICES
                 // With XR, the views can use asymmetric FOV which will have the center of each
@@ -271,12 +289,13 @@ Shader "Hidden/Universal Render Pipeline/UberPost"
                 const float2 VignetteCenter = unity_StereoEyeIndex == 0 ? VignetteCenterEye0 : VignetteCenterEye1;
             #endif
 
-                color = ApplyVignette(color, uvDistorted, VignetteCenter, VignetteIntensity, VignetteRoundness, VignetteSmoothness, VignetteColor);
-            }
+                const float2 Vignette2Center = (0.5).xx;
 
-            // Color grading is always enabled when post-processing/uber is active
-            {
-                color = ApplyColorGrading(color, PostExposure, TEXTURE2D_ARGS(_InternalLut, sampler_LinearClamp), LutParams, TEXTURE2D_ARGS(_UserLut, sampler_LinearClamp), UserLutParams, UserLutContribution);
+                #ifdef _VIGNETTE2
+                color = ApplyVignette(color, uvDistorted, Vignette2Center, Vignette2Intensity, Vignette2Roundness, Vignette2Smoothness, Vignette2Color);
+                #endif
+
+                color = ApplyVignetteLifted(color, uvDistorted, VignetteCenter, VignetteIntensity, VignetteRoundness, VignetteSmoothness, VignetteColor);
             }
 
             #if _FILM_GRAIN

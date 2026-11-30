@@ -322,7 +322,7 @@ namespace UnityEngine.Rendering.Universal
         internal RTHandle[] m_InputAttachments = new RTHandle[8];
 
         public const int NO_DEPTH_INPUT = -1;
-        internal bool bindCurrentDepthBuffer = false; // When setting up the pass, bind the current in used depth buffer so the subpass will be merged.
+        public bool bindCurrentDepthBuffer = false; // When setting up the pass, bind the current in used depth buffer so the subpass will be merged.
         internal int depthAttachmentIndex = NO_DEPTH_INPUT; // Bind the current in used depth buffer to this index inside render pass.
 
 
@@ -420,7 +420,7 @@ namespace UnityEngine.Rendering.Universal
             m_OverriddenDepthStoreAction = true;
         }
 
-        internal void ConfigureInputAttachments(RTHandle input, bool isTransient = false)
+        public void ConfigureInputAttachments(RTHandle input, bool isTransient = false)
         {
             m_InputAttachments[0] = input;
             m_InputAttachmentIsTransient[0] = isTransient;
@@ -685,7 +685,7 @@ namespace UnityEngine.Rendering.Universal
         /// TODO RENDERGRAPH
         /// </summary>
         /// <param name="renderingData"></param>
-        internal virtual void RecordRenderGraph(RenderGraph renderGraph, ref RenderingData renderingData)
+        public virtual void RecordRenderGraph(RenderGraph renderGraph, ref RenderingData renderingData)
         {
             Debug.LogWarning("RecordRenderGraph is not implemented, the pass " + this.ToString() + " won't be recorded in the current RenderGraph.");
         }

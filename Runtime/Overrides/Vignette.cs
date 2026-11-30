@@ -13,7 +13,7 @@ namespace UnityEngine.Rendering.Universal
         /// Specifies the color of the vignette.
         /// </summary>
         [Tooltip("Vignette color.")]
-        public ColorParameter color = new ColorParameter(Color.black, false, false, true);
+        public ColorParameter color = new ColorParameter(Color.black, false, true, true);
 
         /// <summary>
         /// Sets the center point for the vignette.
@@ -36,8 +36,8 @@ namespace UnityEngine.Rendering.Universal
         /// <summary>
         /// Controls how round the vignette is, lower values result in a more square vignette.
         /// </summary>
-        [Tooltip("Should the vignette be perfectly round or be dependent on the current aspect ratio?")]
-        public BoolParameter rounded = new BoolParameter(false);
+        //[Tooltip("Should the vignette be perfectly round or be dependent on the current aspect ratio?")]
+        //public BoolParameter rounded = new BoolParameter(false);
 
         /// <inheritdoc/>
         public bool IsActive() => intensity.value > 0f;

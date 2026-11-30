@@ -34,7 +34,7 @@ namespace UnityEditor.Rendering.Universal
                 oldVignette.intensity.Convert(newVolumeComponent.intensity, enabledState: oldSettings.enabled);
 
                 oldVignette.center.Convert(newVolumeComponent.center);
-                oldVignette.rounded.Convert(newVolumeComponent.rounded);
+                //oldVignette.rounded.Convert(newVolumeComponent.rounded);
                 oldVignette.smoothness.Convert(newVolumeComponent.smoothness);
             }
 

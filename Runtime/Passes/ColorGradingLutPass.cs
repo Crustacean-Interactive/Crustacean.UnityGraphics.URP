@@ -190,7 +190,8 @@ namespace UnityEngine.Rendering.Universal.Internal
                 // Fill in constants
                 material.SetVector(ShaderConstants._Lut_Params, lutParameters);
                 material.SetVector(ShaderConstants._ColorBalance, lmsColorBalance);
-                material.SetVector(ShaderConstants._ColorFilter, colorAdjustments.colorFilter.value.linear);
+                //material.SetVector(ShaderConstants._ColorFilter, colorAdjustments.colorFilter.value.linear);
+                material.SetVector(ShaderConstants._ColorFilter, Color.white.linear);
                 material.SetVector(ShaderConstants._ChannelMixerRed, channelMixerR);
                 material.SetVector(ShaderConstants._ChannelMixerGreen, channelMixerG);
                 material.SetVector(ShaderConstants._ChannelMixerBlue, channelMixerB);

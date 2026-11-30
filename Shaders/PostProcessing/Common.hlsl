@@ -56,7 +56,7 @@ real4 GetLinearToSRGB(real4 c)
 // Shared functions for uber & fast path (on-tile)
 // These should only process an input color, don't sample in neighbor pixels!
 
-half3 ApplyVignette(half3 input, float2 uv, float2 center, float intensity, float roundness, float smoothness, half3 color)
+half3 ApplyVignette(half3 input, float2 uv, float2 center, float intensity, float roundness, float smoothness, half4 color)
 {
     center = UnityStereoTransformScreenSpaceTex(center);
     float2 dist = abs(uv - center) * intensity;
@@ -67,7 +67,27 @@ half3 ApplyVignette(half3 input, float2 uv, float2 center, float intensity, floa
 
     dist.x *= roundness;
     float vfactor = pow(saturate(1.0 - dot(dist, dist)), smoothness);
-    return input * lerp(color, (1.0).xxx, vfactor);
+
+    return input * lerp(color.rgb, (1.0).xxx, vfactor);
+}
+
+half3 ApplyVignetteLifted(half3 input, float2 uv, float2 center, float intensity, float roundness, float smoothness, half4 color)
+{
+    center = UnityStereoTransformScreenSpaceTex(center);
+    float2 dist = abs(uv - center) * intensity;
+
+#if defined(UNITY_SINGLE_PASS_STEREO)
+    dist.x /= unity_StereoScaleOffset[unity_StereoEyeIndex].x;
+#endif
+
+    dist.x *= roundness;
+    float vfactor = pow(saturate(1.0 - dot(dist, dist)), smoothness);
+
+    float alpha = lerp(color.a, 0, saturate(vfactor));
+
+    // TODO: Crustacean - Implement alpha as a 'lift' channel, to allow health to visualize even on black pixels
+    half3 vignette = lerp(color.rgb, (1.0).xxx, vfactor);
+    return lerp(input.rgb * vignette, color.rgb, alpha);
 }
 
 half3 ApplyTonemap(half3 input)

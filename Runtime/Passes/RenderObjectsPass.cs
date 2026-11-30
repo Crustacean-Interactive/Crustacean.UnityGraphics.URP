@@ -136,9 +136,16 @@ namespace UnityEngine.Experimental.Rendering.Universal
 
         public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
         {
-#if !UNITY_EDITOR
             ref CameraData cameraData = ref renderingData.cameraData;
             ref ScriptableRenderer renderer = ref cameraData.renderer;
+
+            if (renderPassEvent >= RenderPassEvent.AfterRenderingPostProcessing)
+            {
+                // JUSTIFY: Forces the rts to be reset, for some reason they can get 'stuck' in native render passes
+                //ConfigureTarget(renderer.cameraColorTargetHandle, renderer.cameraDepthTargetHandle);
+            }
+
+#if !UNITY_EDITOR
 
             bindCurrentDepthBuffer = useDepthInputAttachment;
             Shader.SetKeyword(m_depthInputKeyword, useDepthInputAttachment);
@@ -225,7 +232,7 @@ namespace UnityEngine.Experimental.Rendering.Universal
             internal RenderingData renderingData;
         }
 
-        internal override void RecordRenderGraph(RenderGraph renderGraph, ref RenderingData renderingData)
+        public override void RecordRenderGraph(RenderGraph renderGraph, ref RenderingData renderingData)
         {
             UniversalRenderer renderer = (UniversalRenderer)renderingData.cameraData.renderer;
 

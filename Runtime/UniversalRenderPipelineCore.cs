@@ -83,7 +83,7 @@ namespace UnityEngine.Rendering.Universal
     /// </summary>
     public struct RenderingData
     {
-        internal CommandBuffer commandBuffer;
+        public CommandBuffer commandBuffer;
 
         /// <summary>
         /// Returns culling results that exposes handles to visible objects, lights and probes.
@@ -1353,6 +1353,8 @@ namespace UnityEngine.Rendering.Universal
 
         /// <summary> Keyword used for Drawing procedurally.</summary>
         public const string UseDrawProcedural = "_USE_DRAW_PROCEDURAL";
+
+        public const string Vignette2 = "_VIGNETTE2";
     }
 
     public sealed partial class UniversalRenderPipeline

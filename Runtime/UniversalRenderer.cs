@@ -828,6 +828,7 @@ namespace UnityEngine.Rendering.Universal
             ConfigureCameraTarget(m_ActiveCameraColorAttachment, m_ActiveCameraDepthAttachment);
 
             bool hasPassesAfterPostProcessing = activeRenderPassQueue.Find(x => x.renderPassEvent == RenderPassEvent.AfterRenderingPostProcessing) != null;
+            hasPassesAfterPostProcessing = false;
 
             if (mainLightShadows)
                 EnqueuePass(m_MainLightShadowCasterPass);
